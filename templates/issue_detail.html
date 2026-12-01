@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block title %}{{ issue.title }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'issue_list' %}"><svg class="ic"><use href="#i-back"/></svg>Все заявки</a>
+
+<div class="detail">
+  <div class="photo-main glass rise"><img src="{{ issue.photo.url }}" alt="{{ issue.title }}"></div>
+
+  <aside class="side glass rise" style="--i: 2">
+    <div>
+      {% include '_status.html' with issue=issue %}
+      <h1>{{ issue.title }}</h1>
+    </div>
+
+    <div class="facts">
+      <div class="fact"><svg class="ic"><use href="#i-pin"/></svg>{{ issue.location }}</div>
+      <div class="fact"><svg class="ic"><use href="#i-clock"/></svg>{{ issue.created_at|date:"j E Y, H:i" }}</div>
+      <div class="fact"><svg class="ic"><use href="#i-tag"/></svg>{{ issue.category.category_name }}</div>
+      <div class="fact"><svg class="ic"><use href="#i-user"/></svg>Автор:
+        <a class="person" href="{% url 'user_profile' issue.author.id %}">{% include '_avatar.html' with u=issue.author size='avatar-sm' %}{{ issue.author.username }}</a>
+      </div>
+      <div class="fact"><svg class="ic"><use href="#i-heart"/></svg>
+        {% if issue.helper %}Помогает:
+          <a class="person" href="{% url 'user_profile' issue.helper.id %}">{% include '_avatar.html' with u=issue.helper size='avatar-sm' %}{{ issue.helper.username }}</a>
+        {% else %}Исполнителя пока нет{% endif %}
+      </div>
+    </div>
+
+    {% if issue.status == 'rejected' %}
+      <div class="note note-rejected"><b>Причина отказа</b>{{ issue.note|default:'Причина не указана' }}</div>
+    {% else %}
+      <div class="steps" aria-label="Ход работы">
+        <div class="step {% if issue.status == 'new' %}now{% else %}done{% endif %}"><span class="dot"><svg class="ic"><use href="#i-check"/></svg></span>Новая</div>
+        <div class="step {% if issue.status == 'accepted' %}now{% elif issue.status == 'fixed' %}done{% endif %}"><span class="dot"><svg class="ic"><use href="#i-check"/></svg></span>Принято</div>
+        <div class="step {% if issue.status == 'fixed' %}done now{% endif %}"><span class="dot"><svg class="ic"><use href="#i-check"/></svg></span>Исправлено</div>
+      </div>
+      {% if issue.note %}<div class="note"><b>Что сделано</b>{{ issue.note }}</div>{% endif %}
+    {% endif %}
+
+    {% if user.is_authenticated %}
+    <div class="actions-col">
+      {% if issue.status == 'new' and issue.author != user %}
+        <form method="post" action="{% url 'take_issue' issue.id %}">
+          {% csrf_token %}
+          <button class="btn btn-primary btn-block" type="submit"><svg class="ic"><use href="#i-heart"/></svg>Я помогу</button>
+        </form>
+        <p class="hint">Нажимая, вы берёте заявку на себя. Если передумаете, от неё можно отказаться.</p>
+      {% endif %}
+
+      {% if issue.status == 'accepted' %}{% if issue.helper == user or is_staff_member %}
+        <form method="post" action="{% url 'change_status' issue.id %}">
+          {% csrf_token %}
+          <input type="hidden" name="status" value="fixed">
+          <label for="fix-note" style="margin-top: 0">Что сделано (по желанию)</label>
+          <textarea class="field" id="fix-note" name="note" rows="3" style="min-height: 90px"></textarea>
+          <button class="btn btn-primary btn-block" type="submit" style="margin-top: 12px"><svg class="ic"><use href="#i-check"/></svg>Отметить исправленным</button>
+        </form>
+        <form method="post" action="{% url 'release_issue' issue.id %}">
+          {% csrf_token %}
+          <button class="btn btn-glass btn-block" type="submit">Отказаться от заявки</button>
+        </form>
+      {% endif %}{% endif %}
+
+      {% if is_staff_member %}{% if issue.status == 'new' or issue.status == 'accepted' %}
+        <form method="post" action="{% url 'change_status' issue.id %}">
+          {% csrf_token %}
+          <input type="hidden" name="status" value="rejected">
+          <label for="rej-note" style="margin-top: 0">Причина отказа</label>
+          <textarea class="field" id="rej-note" name="note" rows="2" style="min-height: 70px" required></textarea>
+          <button class="btn btn-danger btn-block" type="submit" style="margin-top: 12px">Отклонить заявку</button>
+        </form>
+      {% endif %}{% endif %}
+
+      {% if issue.author == user and issue.status == 'new' %}
+        <div class="row-actions">
+          <a class="btn btn-glass btn-sm" href="{% url 'issue_update' issue.id %}"><svg class="ic"><use href="#i-edit"/></svg>Изменить</a>
+          <a class="btn btn-danger btn-sm" href="{% url 'issue_delete' issue.id %}"><svg class="ic"><use href="#i-trash"/></svg>Удалить</a>
+        </div>
+      {% elif is_staff_member %}
+        <a class="btn btn-danger btn-sm" href="{% url 'issue_delete' issue.id %}"><svg class="ic"><use href="#i-trash"/></svg>Удалить заявку</a>
+      {% endif %}
+    </div>
+    {% else %}
+      <a class="btn btn-primary btn-block" href="{% url 'login' %}">Войдите, чтобы помочь</a>
+    {% endif %}
+  </aside>
+
+  <div class="info">
+    <section class="glass block rise" style="--i: 3">
+      <h2>Описание</h2>
+      {{ issue.description|linebreaks }}
+    </section>
+
+    {% if issue.photos.all %}
+    <section class="glass block rise" style="--i: 4">
+      <h2>Фото к заявке <span class="num">{{ issue.photos.count }}</span></h2>
+      <div class="gallery">
+        {% for p in issue.photos.all %}
+          <figure class="glass">
+            <img src="{{ p.image.url }}" alt="{{ p.caption }}" loading="lazy">
+            <figcaption>{% if p.caption %}{{ p.caption }}{% endif %}<small>{{ p.uploaded_by.username }}</small></figcaption>
+          </figure>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if user.is_authenticated %}{% if issue.author == user or issue.helper == user %}
+    <section class="glass block rise" style="--i: 5">
+      <h2>Добавить фото</h2>
+      <form method="post" action="{% url 'add_photo' issue.id %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <label class="drop" for="extra-photo"><svg class="ic"><use href="#i-camera"/></svg><b>Выбрать фото</b><span>Например, как стало после работы</span>
+          <input id="extra-photo" type="file" name="image" accept="image/*" required>
+        </label>
+        <label for="caption">Подпись</label>
+        <input class="field" id="caption" type="text" name="caption" maxlength="200" placeholder="Необязательно">
+        <button class="btn btn-primary" type="submit" style="margin-top: 16px">Загрузить</button>
+      </form>
+    </section>
+    {% endif %}{% endif %}
+
+    <section class="glass block rise" style="--i: 6" id="comments">
+      <h2>Комментарии <span class="num">{{ issue.comments.count }}</span></h2>
+      {% for c in issue.comments.all %}
+        <article class="comment">
+          {% include '_avatar.html' with u=c.author size='' %}
+          <div>
+            <header><a href="{% url 'user_profile' c.author.id %}">{{ c.author.username }}</a><time>{{ c.created_at|date:"j E, H:i" }}</time></header>
+            <p>{{ c.text }}</p>
+          </div>
+        </article>
+      {% empty %}
+        <p class="hint">Комментариев пока нет.</p>
+      {% endfor %}
+
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'add_comment' issue.id %}">
+          {% csrf_token %}
+          <label for="text">Ваш комментарий</label>
+          <textarea class="field" id="text" name="text" rows="3" required></textarea>
+          <button class="btn btn-primary" type="submit" style="margin-top: 14px"><svg class="ic"><use href="#i-send"/></svg>Отправить</button>
+        </form>
+      {% else %}
+        <p class="hint" style="margin-top: 14px"><a href="{% url 'login' %}" style="color: #fff; font-weight: 600">Войдите</a>, чтобы оставить комментарий.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

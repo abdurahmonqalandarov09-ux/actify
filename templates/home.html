@@ -1,13 +1,42 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Главная страница</title>
-    <link rel="stylesheet" href="{% static 'home.css' %}">
-</head>
-<body>
-    <h1>Добро пожаловать!</h1>
-</body>
-</html>
+{% extends 'base.html' %}
+{% block title %}Главная{% endblock %}
+{% block content %}
+<section class="hero glass rise">
+  <h1>Видишь проблему во дворе? Сообщи, и соседи помогут</h1>
+  <p class="lead">Яма на дороге, сломанный фонарь, переполненный контейнер. Сфотографируй, укажи адрес, и кто-нибудь рядом возьмётся за дело.</p>
+  <div class="actions">
+    {% if user.is_authenticated %}
+      <a class="btn btn-primary" href="{% url 'issue_create' %}"><svg class="ic"><use href="#i-plus"/></svg>Сообщить о проблеме</a>
+    {% else %}
+      <a class="btn btn-primary" href="{% url 'registration' %}">Присоединиться</a>
+    {% endif %}
+    <a class="btn btn-glass" href="{% url 'issue_list' %}">Смотреть заявки</a>
+  </div>
+</section>
+
+<section class="stats">
+  <div class="stat glass rise" style="--i: 1"><b>{{ total }}</b><span>Всего заявок</span></div>
+  <div class="stat glass rise" style="--i: 2"><b>{{ taken }}</b><span>Соседи взялись помочь</span></div>
+  <div class="stat glass rise" style="--i: 3"><b>{{ fixed }}</b><span>Исправлено</span></div>
+</section>
+
+{% if categories %}
+<h2 class="section-title">Категории</h2>
+<div class="chips">
+  {% for c in categories %}<a class="pill" href="{% url 'issue_list' %}?category={{ c.id }}">{{ c.category_name }}</a>{% endfor %}
+</div>
+{% endif %}
+
+<h2 class="section-title">Свежие заявки</h2>
+<div class="grid">
+  {% for issue in latest %}
+    {% include '_issue_card.html' with issue=issue i=forloop.counter %}
+  {% empty %}
+    <div class="empty glass">
+      <svg class="ic"><use href="#i-leaf"/></svg>
+      <h3>Заявок пока нет</h3>
+      <p>Двор чистый, или никто ещё не написал. Станьте первым.</p>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

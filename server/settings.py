@@ -132,7 +132,7 @@ STATIC_URL = 'static/'
 
 
 
-
+AUTH_USER_MODEL = 'actify_project.CustomUser'
 
 STATICFILES_DIRS = [BASE_DIR / 'static']
 

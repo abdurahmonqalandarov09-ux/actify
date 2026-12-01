@@ -1,0 +1,15 @@
+<a class="card glass rise" style="--i: {{ i }}" href="{% url 'issue_detail' issue.id %}">
+  <div class="card-photo">
+    <img src="{{ issue.photo.url }}" alt="{{ issue.title }}" loading="lazy">
+    {% include '_status.html' with issue=issue %}
+  </div>
+  <div class="card-body">
+    <h3>{{ issue.title }}</h3>
+    <div class="loc"><svg class="ic"><use href="#i-pin"/></svg><span>{{ issue.location }}</span></div>
+    <div class="card-foot">
+      {% include '_avatar.html' with u=issue.author size='avatar-sm' %}
+      <span class="who">{{ issue.author.username }}</span>
+      <time>{{ issue.created_at|timesince }} назад</time>
+    </div>
+  </div>
+</a>

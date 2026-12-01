@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Удаление заявки{% endblock %}
+{% block content %}
+<div class="sheet glass rise">
+  <div class="sheet-icon"><svg class="ic"><use href="#i-trash"/></svg></div>
+  <h1>Удалить заявку?</h1>
+  <p class="lead">«{{ issue.title }}» исчезнет вместе с фото и комментариями. Отменить это нельзя.</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="actions">
+      <button class="btn btn-danger" type="submit">Да, удалить</button>
+      <a class="btn btn-glass" href="{% url 'issue_detail' issue.id %}">Оставить</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Регистрация{% endblock %}
+{% block content %}
+<div class="sheet glass rise">
+  <div class="sheet-icon"><svg class="ic"><use href="#i-user-plus"/></svg></div>
+  <h1>Регистрация</h1>
+  <p class="lead">Мы отправим код на почту, чтобы подтвердить, что она ваша.</p>
+  <form method="post" action="{% url 'registration' %}">
+    {% csrf_token %}
+    <label for="username">Имя пользователя</label>
+    <input class="field" id="username" type="text" name="username" autocomplete="username" required>
+    <label for="email">Email</label>
+    <input class="field" id="email" type="email" name="email" autocomplete="email" required>
+    <label for="password">Пароль</label>
+    <input class="field" id="password" type="password" name="password" autocomplete="new-password" required>
+    <div class="strength"><div class="strength-bar" id="strength-bar"></div></div>
+    <p class="strength-text" id="strength-text"></p>
+    <button class="btn btn-primary btn-block" type="submit">Получить код</button>
+  </form>
+  <p class="alt">Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a></p>
+</div>
+
+<script>
+  const password = document.getElementById('password');
+  const bar = document.getElementById('strength-bar');
+  const text = document.getElementById('strength-text');
+
+  password.addEventListener('input', function () {
+    const value = password.value;
+    let score = 0;
+
+    if (value.length >= 6) score++;
+    if (value.length >= 10) score++;
+    if (/[a-z]/.test(value) && /[A-Z]/.test(value)) score++;
+    if (/[0-9]/.test(value)) score++;
+    if (/[^A-Za-z0-9]/.test(value)) score++;
+
+    if (value.length === 0) {
+      bar.style.width = '0';
+      text.textContent = '';
+    } else if (value.length < 6 || score <= 2) {
+      bar.style.width = '33%';
+      bar.style.background = '#ff9a9a';
+      text.textContent = 'Ненадёжный пароль';
+      text.style.color = '#ffb4b4';
+    } else if (score === 3) {
+      bar.style.width = '66%';
+      bar.style.background = '#ffc65c';
+      text.textContent = 'Нормальный пароль';
+      text.style.color = '#ffd88a';
+    } else {
+      bar.style.width = '100%';
+      bar.style.background = '#6df0b6';
+      text.textContent = 'Надёжный пароль';
+      text.style.color = '#8ff5c6';
+    }
+  });
+</script>
+{% endblock %}

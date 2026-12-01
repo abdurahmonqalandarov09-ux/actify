@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Заявки{% endblock %}
+{% block content %}
+<h1 class="page-title">Заявки</h1>
+
+<form class="toolbar" method="get" action="{% url 'issue_list' %}">
+  <div class="search">
+    <svg class="ic"><use href="#i-search"/></svg>
+    <input class="field" type="search" name="q" value="{{ query|default:'' }}" placeholder="Поиск по названию, описанию, адресу">
+  </div>
+  <input type="hidden" name="status" value="{{ selected_status|default:'' }}">
+  <input type="hidden" name="category" value="{{ selected_category|default:'' }}">
+  <button class="btn btn-primary" type="submit">Найти</button>
+</form>
+
+<div class="filters">
+  <div class="seg glass" role="group" aria-label="Статус">
+    <a class="{% if not selected_status %}on{% endif %}" href="?category={{ selected_category|default:'' }}&q={{ query|default:''|urlencode }}">Все</a>
+    <a class="{% if selected_status == 'new' %}on{% endif %}" href="?status=new&category={{ selected_category|default:'' }}&q={{ query|default:''|urlencode }}">Новые</a>
+    <a class="{% if selected_status == 'accepted' %}on{% endif %}" href="?status=accepted&category={{ selected_category|default:'' }}&q={{ query|default:''|urlencode }}">Принято</a>
+    <a class="{% if selected_status == 'fixed' %}on{% endif %}" href="?status=fixed&category={{ selected_category|default:'' }}&q={{ query|default:''|urlencode }}">Исправлено</a>
+    <a class="{% if selected_status == 'rejected' %}on{% endif %}" href="?status=rejected&category={{ selected_category|default:'' }}&q={{ query|default:''|urlencode }}">Отказано</a>
+  </div>
+  {% if categories %}
+  <div class="chips">
+    <a class="pill {% if not selected_category %}on{% endif %}" href="?status={{ selected_status|default:'' }}&q={{ query|default:''|urlencode }}">Все категории</a>
+    {% for c in categories %}
+      <a class="pill {% if selected_category == c.id|stringformat:'s' %}on{% endif %}" href="?category={{ c.id }}&status={{ selected_status|default:'' }}&q={{ query|default:''|urlencode }}">{{ c.category_name }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+{% if issues %}<p class="count-line">Найдено: {{ issues|length }}</p>{% endif %}
+
+<div class="grid">
+  {% for issue in issues %}
+    {% include '_issue_card.html' with issue=issue i=forloop.counter %}
+  {% empty %}
+    <div class="empty glass">
+      <svg class="ic"><use href="#i-search"/></svg>
+      <h3>Ничего не найдено</h3>
+      <p>Попробуйте другое слово или сбросьте фильтры.</p>
+      <a class="btn btn-glass btn-sm" href="{% url 'issue_list' %}">Сбросить фильтры</a>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

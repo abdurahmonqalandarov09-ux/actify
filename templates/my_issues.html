@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Мои заявки{% endblock %}
+{% block content %}
+<h1 class="page-title">Мои заявки</h1>
+
+<h2 class="section-title" style="margin-top: 8px">Я создал</h2>
+<div class="grid">
+  {% for issue in issues %}
+    {% include '_issue_card.html' with issue=issue i=forloop.counter %}
+  {% empty %}
+    <div class="empty glass">
+      <svg class="ic"><use href="#i-inbox"/></svg>
+      <h3>Вы ещё не создавали заявок</h3>
+      <p>Заметили проблему рядом с домом? Сообщите о ней.</p>
+      <a class="btn btn-primary btn-sm" href="{% url 'issue_create' %}">Сообщить о проблеме</a>
+    </div>
+  {% endfor %}
+</div>
+
+<h2 class="section-title">Я помогаю</h2>
+<div class="grid">
+  {% for issue in helping %}
+    {% include '_issue_card.html' with issue=issue i=forloop.counter %}
+  {% empty %}
+    <div class="empty glass">
+      <svg class="ic"><use href="#i-heart"/></svg>
+      <h3>Вы пока никому не помогаете</h3>
+      <p>Найдите новую заявку и нажмите «Я помогу».</p>
+      <a class="btn btn-glass btn-sm" href="{% url 'issue_list' %}?status=new">Новые заявки</a>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Пользователи{% endblock %}
+{% block content %}
+<h1 class="page-title">Пользователи</h1>
+<p class="lead" style="margin: -10px 0 22px">Заблокированный человек не может входить на сайт, создавать заявки и брать их на себя.</p>
+
+<div class="list">
+  {% for u in users %}
+    <div class="row glass rise" style="--i: {{ forloop.counter }}">
+      {% include '_avatar.html' with u=u size='' %}
+      <div class="grow">
+        <a href="{% url 'user_profile' u.id %}">{{ u.username }}</a>
+        <small>{{ u.email }}</small>
+      </div>
+      {% if u.is_blocked %}<span class="chip chip-rejected"><i></i>Заблокирован</span>{% endif %}
+      <form method="post" action="{% url 'block_user' u.id %}">
+        {% csrf_token %}
+        {% if u.is_blocked %}
+          <button class="btn btn-glass btn-sm" type="submit">Разблокировать</button>
+        {% else %}
+          <button class="btn btn-danger btn-sm" type="submit"><svg class="ic"><use href="#i-shield"/></svg>Заблокировать</button>
+        {% endif %}
+      </form>
+    </div>
+  {% empty %}
+    <div class="empty glass">
+      <svg class="ic"><use href="#i-users"/></svg>
+      <h3>Других пользователей пока нет</h3>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

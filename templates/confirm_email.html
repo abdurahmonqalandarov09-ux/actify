@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Подтверждение почты{% endblock %}
+{% block content %}
+<div class="sheet glass rise">
+  <div class="sheet-icon"><svg class="ic"><use href="#i-mail"/></svg></div>
+  <h1>Введите код</h1>
+  <p class="lead">Мы отправили шесть цифр на вашу почту. Код нужен только один раз.</p>
+  <form method="post" action="{% url 'confirm_email' %}">
+    {% csrf_token %}
+    <input type="hidden" name="username" value="{{ username }}">
+    <label for="code">Код из письма</label>
+    <input class="field code-input" id="code" type="text" name="code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" required>
+    <button class="btn btn-primary btn-block" type="submit">Подтвердить</button>
+  </form>
+  <p class="alt">Письмо не пришло? Проверьте «Спам» или <a href="{% url 'registration' %}">зарегистрируйтесь заново</a>.</p>
+</div>
+{% endblock %}

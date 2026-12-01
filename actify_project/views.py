@@ -6,11 +6,18 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group
 from django.core.mail import send_mail
 from django.conf import settings
+from django.db.models import Q
 from .models import *
 
 
 def home_page(request):
-    return render(request, 'home.html')
+    return render(request, 'home.html', {
+        'total': Issue.objects.count(),
+        'taken': Issue.objects.filter(status='accepted').count(),
+        'fixed': Issue.objects.filter(status='fixed').count(),
+        'latest': Issue.objects.select_related('author', 'category').order_by('-created_at')[:6],
+        'categories': Category.objects.all(),
+    })
 
 
 def registration(request):
@@ -33,7 +40,7 @@ def registration(request):
             messages.error(request, 'Такое электронное почта уже занято!')
             return render(request, 'registration.html')
 
-        user = CustomUser.objects.create(
+        user = CustomUser.objects.create_user(
             username=username,
             email=email,
             password=password,
@@ -58,7 +65,7 @@ def confirm_email(request):
         user = CustomUser.objects.filter(username=username, is_active=False).first()
         confirm = None
         if user:
-            confirm = CustomUser.objects.filter(user=user, code=code).first()
+            confirm = EmailConfirm.objects.filter(user=user, code=code).first()
         if confirm:
             user.is_active = True
             user.save()
@@ -66,9 +73,9 @@ def confirm_email(request):
             user.groups.add(group)
             confirm.delete()
             login(request, user)
-            messages.success('Ваша почта была подтверждена, Доюропожаловать!')
+            messages.success(request, 'Ваша почта была подтверждена, Доюропожаловать!')
             return redirect('profile')
-        messages.error('Неверный код!')
+        messages.error(request, 'Неверный код!')
         return render(request, 'confirm_email.html', {'username': username})
     return redirect('registration')
 
@@ -78,11 +85,11 @@ def login_user(request):
     if request.method == 'POST':
         username = request.POST.get('username', '')
         password = request.POST.get('password', '')
-        user = authenticate(request, username=username, passowrd=password)
+        user = authenticate(request, username=username, password=password)
         if user:
             login(request, user)
             return redirect('profile')
-        messages.error('Неверные данные или почта не подверждена')
+        messages.error(request, 'Неверные данные или почта не подверждена')
         return redirect('login')
     return render(request, 'login.html')
 
@@ -103,6 +110,209 @@ def profile(request):
 @login_required
 def user_profile(request, id):
     person = get_object_or_404(CustomUser, id=id)
-    issues = person.issues.order_by('-created_by')
-    helped = person.helping.filter(staus = 'fixed').count()
-    return render(request, 'user_profile.html', {'issues': issues, 'helped': helped})
+    issues = person.issues.order_by('-created_at')
+    helped = person.helping.filter(status = 'fixed').count()
+    return render(request, 'user_profile.html', {'issues': issues, 'helped': helped, 'person': person})
+
+
+
+def administration(user):
+    return user.groups.filter(name='Administration').exists()
+
+
+#Checks if user is blocked
+def blocked(request):
+    if request.user.is_blocked:
+        logout(request)
+        messages.error(request, 'Ваш аккаунт был заболокирован!')
+        return redirect('login')
+    return None
+
+
+
+
+
+
+
+#list of issue
+def issue_list(request):
+    query = request.GET.get('q', '').strip()
+    status = request.GET.get('status', '')
+    category = request.GET.get('category', '')
+    issues = Issue.objects.select_related('author', 'category').order_by('-created_at')
+    if query:
+        issues = issues.filter(Q(title__icontains=query) | Q(description__icontains=query) | Q(location__icontains=query))
+    if status:
+        issues = issues.filter(status=status)
+    if category.isdigit():
+        issues = issues.filter(category=category)
+    return render(request, 'issue_list.html', {'query': query, 'status': status, 'category': category, 'selected_status': status, 'selected_category': category})
+
+
+
+
+
+def issue_detail(request, id):
+    issues = get_object_or_404(Issue, id=id)
+    return render(request, 'issue_detail.html', {'issues': issues, 'is_staff_member': administration(request.user)})
+
+
+
+@login_required
+def issue_create(request):
+    redirect_blocked = blocked(request)
+    if redirect_blocked:
+        return redirect_blocked
+    categories = Category.objects.all()
+    if request.method == 'POST':
+        title = request.POST.get('title', '').strip()
+        description = request.POST.get('description', '').strip()
+        location = request.POST.get('location', '').strip()
+        category_id = request.POST.get('category')
+        photo = request.FILES.get('photo')
+        if not title or not description or not location or not category_id or not photo:
+            messages.error(request, 'Заполните все поля и добавьте фото!')
+            return render(request, 'issue_create.html', {'issue': None, 'categories': categories})
+        if photo.size > 10 * 1024 * 1024:
+            messages.error(request, 'Нельзя загрузить фото больше 10МБ!')
+            return render(request, 'issue_create.html', {'issue': None, 'categories': categories})
+        category = get_object_or_404(Category, id=category_id)
+        issue = Issue.objects.create(
+            title=title,
+            description=description,
+            location=location,
+            category=category,
+            author=request.user,
+            photo=photo
+        )
+        messages.success(request, 'Заявка опубликована!')
+        return redirect('issue_detail', id=issue.id)
+    return render(request, 'issue_form.html', {'issue': None, 'categories': categories})
+
+
+
+@login_required
+def issue_update(request, id):
+    redirect_blocked = blocked(request)
+    if redirect_blocked:
+        return redirect_blocked
+    issue = get_object_or_404(Issue, id=id)
+    if issue.author != request.user or issue.status != 'new':
+        messages.error(request, 'Эту заявку нельзя изменить!')
+        return redirect('issue_detail', id=id)
+    categories = Category.objects.all()
+    if request.method == 'POST':
+        title = request.POST.get('title', '').strip()
+        description = request.POST.get('description', '').strip()
+        location = request.POST.get('location', '')
+        category_id = request.POST.get('category')
+        if not title or not description or not location or not category_id:
+            messages.error(request, 'Заполните все поля!')
+            return render(request, 'issue_update.html', {'issue': issue, 'categories': categories})
+        issue.title = title
+        issue.description = description
+        issue.location = location
+        issue.category = get_object_or_404(Category, id=category_id)
+        photo = request.FILES.get('photo')
+        if photo:
+            issue.photo = photo
+        issue.save()
+        messages.success(request, 'Заявка обновлена!')
+        return redirect('issue_detail', id=id)
+    return render(request, 'issue_form.html', {'issue': issue, 'categories': categories})
+
+
+
+@login_required
+def issue_delete(request, id):
+    issue = get_object_or_404(Issue, id=id)
+    own = issue.author == request.user and issue.status == 'new'
+    if not own and not administration(request.user):
+        messages.error(request, 'У вас нет прав на удаление!')
+        return redirect('issue_detail', id=id)
+    if request.method == 'POST':
+        issue.delete()
+        messages.success(request, 'Заявка удалена!')
+        return redirect('issue_list')
+    return render(request, 'issue_form.html', {'issue': issue})
+
+
+
+
+@login_required
+def add_photo(request, id):
+    issue = get_object_or_404(Issue, id=id)
+    if request.method == 'POST':
+        redirect_blocked = blocked(request)
+        if redirect_blocked:
+            redirect_blocked
+        if issue.author != request.user and issue.helper != request.user:
+            messages.error(request, 'Добавить фото могут только автор или исполнитель')
+            return redirect('issue_detail', id=id)
+        images = request.FILES.getlist('image')
+        if not images:
+            messages.error(request, 'Добавте фото!')
+            return redirect('issue_detail', id=id)
+        caption = request.POST.get('caption', '').strip()
+        for image in images:
+            ReportPhoto.objects.create(
+                report = issue,
+                image=image,
+                uploaded_by = request.user,
+                caption = caption,
+            )
+        messages.success(request, 'Фото добавлено!')
+    return redirect('issue_detail', id=id)
+
+
+
+
+@login_required
+def take_issue(request, id):
+    issue = get_object_or_404(Issue, id=id)
+    if request.method == 'POST':
+        redirect_blocked = blocked(request)
+        if redirect_blocked:
+            return redirect_blocked
+        if issue.author == request.user:
+            messages.error('Нельзя взять свою заявку!')
+        if issue.status != 'new':
+            messages.error('Эту заявка уже занята!')
+        else:
+            issue.helper = request.user
+            issue.status = 'accepted'
+            issue.save()
+            messages.success('Вы взялись за эту заявку!')
+    return redirect('issue_detail', id=id)
+
+
+
+
+@login_required
+def reject_issue(request, id):
+    issue = get_object_or_404(Issue, id=id)
+    if request.method == 'POST':
+        redirect_blocked = blocked
+        if redirect_blocked:
+            return redirect_blocked
+        issue.helper = None
+        issue.status = 'new'
+        issue.save()
+        messages.success('Это заявка снова свободна!')
+    return redirect('issue_detail', id=id)
+
+
+
+
+@login_required
+def change_status(request, id):
+    issue = get_object_or_404(Issue, id=id)
+    if request.method == 'POST':
+        redirect_blocked = blocked(request)
+        if redirect_blocked:
+            return redirect_blocked
+        new_status = request.POST.get('status')
+        note = request.POST.get('note', '').strip()
+        is_admin = administration(request.user)
+        if new_status == 'fixed':
+            if issue.

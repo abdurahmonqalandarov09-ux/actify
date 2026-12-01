@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<div class="sheet glass rise">
+  <div class="sheet-icon"><svg class="ic"><use href="#i-login"/></svg></div>
+  <h1>Вход</h1>
+  <p class="lead">Войдите, чтобы создавать заявки и помогать соседям.</p>
+  <form method="post" action="{% url 'login' %}">
+    {% csrf_token %}
+    <label for="username">Имя пользователя</label>
+    <input class="field" id="username" type="text" name="username" autocomplete="username" required>
+    <label for="password">Пароль</label>
+    <input class="field" id="password" type="password" name="password" autocomplete="current-password" required>
+    <button class="btn btn-primary btn-block" type="submit">Войти</button>
+  </form>
+  <p class="alt">Нет аккаунта? <a href="{% url 'registration' %}">Зарегистрироваться</a></p>
+</div>
+{% endblock %}

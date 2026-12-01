@@ -1,0 +1,70 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a332d">
+  <title>{% block title %}Главная{% endblock %} — ЧистоДвор</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="blob b4"></span>
+  </div>
+  {% include '_icons.html' %}
+
+  <header class="nav glass">
+    <a class="brand" href="{% url 'home' %}">
+      <span class="brand-mark"><svg class="ic"><use href="#i-leaf"/></svg></span>ЧистоДвор
+    </a>
+    <nav class="nav-links" aria-label="Основное меню">
+      <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}on{% endif %}">Главная</a>
+      <a href="{% url 'issue_list' %}" class="{% if request.resolver_match.url_name == 'issue_list' %}on{% endif %}">Заявки</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'my_issues' %}" class="{% if request.resolver_match.url_name == 'my_issues' %}on{% endif %}">Мои заявки</a>
+        {% for g in user.groups.all %}{% if g.name == 'Administration' %}
+          <a href="{% url 'users_list' %}" class="{% if request.resolver_match.url_name == 'users_list' %}on{% endif %}">Пользователи</a>
+        {% endif %}{% endfor %}
+      {% endif %}
+    </nav>
+    <div class="nav-end">
+      {% if user.is_authenticated %}
+        <a class="btn btn-primary btn-sm" href="{% url 'issue_create' %}"><svg class="ic"><use href="#i-plus"/></svg>Сообщить</a>
+        <a class="nav-user" href="{% url 'profile' %}" title="Профиль">{% include '_avatar.html' with u=user size='avatar-sm' %}</a>
+      {% else %}
+        <a class="btn btn-glass btn-sm" href="{% url 'login' %}">Войти</a>
+        <a class="btn btn-primary btn-sm" href="{% url 'registration' %}">Регистрация</a>
+      {% endif %}
+    </div>
+  </header>
+
+  {% if messages %}
+    <div class="toasts" role="status">
+      {% for m in messages %}<div class="toast glass toast-{{ m.tags }}">{{ m }}</div>{% endfor %}
+    </div>
+  {% endif %}
+
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="foot wrap">ЧистоДвор — соседи помогают соседям</footer>
+
+  <nav class="dock glass" aria-label="Навигация">
+    <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}on{% endif %}"><svg class="ic"><use href="#i-home"/></svg><span>Главная</span></a>
+    <a href="{% url 'issue_list' %}" class="{% if request.resolver_match.url_name == 'issue_list' %}on{% endif %}"><svg class="ic"><use href="#i-list"/></svg><span>Заявки</span></a>
+    {% if user.is_authenticated %}
+      <a class="dock-plus" href="{% url 'issue_create' %}" aria-label="Сообщить о проблеме"><svg class="ic"><use href="#i-plus"/></svg></a>
+      <a href="{% url 'my_issues' %}" class="{% if request.resolver_match.url_name == 'my_issues' %}on{% endif %}"><svg class="ic"><use href="#i-inbox"/></svg><span>Мои</span></a>
+      <a href="{% url 'profile' %}" class="{% if request.resolver_match.url_name == 'profile' %}on{% endif %}"><svg class="ic"><use href="#i-user"/></svg><span>Профиль</span></a>
+    {% else %}
+      <a href="{% url 'login' %}" class="{% if request.resolver_match.url_name == 'login' %}on{% endif %}"><svg class="ic"><use href="#i-login"/></svg><span>Войти</span></a>
+      <a href="{% url 'registration' %}" class="{% if request.resolver_match.url_name == 'registration' %}on{% endif %}"><svg class="ic"><use href="#i-user-plus"/></svg><span>Регистрация</span></a>
+    {% endif %}
+  </nav>
+</body>
+</html>

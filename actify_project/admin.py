@@ -15,6 +15,19 @@ class IssueAdmin(admin.ModelAdmin):
     search_fields = ('title', 'description', 'location')
 
 
+class ReportPhotoInline(admin.TabularInline):
+    model = ReportPhoto
+    extra = 0
+
+
+class IssueAdmin(admin.ModelAdmin):
+    list_display = ('title', 'category', 'author', 'helper', 'status', 'created_at')
+    list_filter = ('status', 'category')
+    search_fields = ('title', 'description', 'location')
+    inlines = [ReportPhotoInline]
+
+
+
 admin.site.register(CustomUser, CustomUserAdmin)
 admin.site.register(EmailConfirm)
 admin.site.register(Category)

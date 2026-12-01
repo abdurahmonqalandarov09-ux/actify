@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}{{ person.username }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'issue_list' %}"><svg class="ic"><use href="#i-back"/></svg>Все заявки</a>
+
+<section class="profile-head glass rise">
+  {% include '_avatar.html' with u=person size='avatar-lg' %}
+  <div>
+    <h1>{{ person.username }}</h1>
+    {% if person.show_phone and person.phone %}
+      <p style="display: flex; align-items: center; gap: 8px"><svg class="ic"><use href="#i-phone"/></svg>{{ person.phone }}</p>
+    {% else %}
+      <p class="hint">Телефон скрыт</p>
+    {% endif %}
+    <div class="chips">
+      {% if person.is_blocked %}<span class="chip chip-rejected"><i></i>Заблокирован</span>{% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="stats" style="grid-template-columns: repeat(2, 1fr)">
+  <div class="stat glass rise" style="--i: 1"><b>{{ issues|length }}</b><span>Создал заявок</span></div>
+  <div class="stat glass rise" style="--i: 2"><b>{{ helped }}</b><span>Помог исправить</span></div>
+</section>
+
+<h2 class="section-title">Заявки {{ person.username }}</h2>
+<div class="grid">
+  {% for issue in issues %}
+    {% include '_issue_card.html' with issue=issue i=forloop.counter %}
+  {% empty %}
+    <div class="empty glass">
+      <svg class="ic"><use href="#i-inbox"/></svg>
+      <h3>Заявок пока нет</h3>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

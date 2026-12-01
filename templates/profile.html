@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Профиль{% endblock %}
+{% block content %}
+<section class="profile-head glass rise">
+  {% include '_avatar.html' with u=user size='avatar-lg' %}
+  <div>
+    <h1>{{ user.username }}</h1>
+    <p>{{ user.email }}</p>
+    {% if user.phone %}<p>{{ user.phone }}</p>{% endif %}
+    <div class="chips">
+      {% for g in user.groups.all %}
+        <span class="chip chip-role"><i></i>{% if g.name == 'Administration' %}Администрация{% else %}Житель{% endif %}</span>
+      {% endfor %}
+    </div>
+    <div class="profile-actions">
+      <a class="btn btn-primary btn-sm" href="{% url 'my_issues' %}"><svg class="ic"><use href="#i-inbox"/></svg>Мои заявки</a>
+      {% for g in user.groups.all %}{% if g.name == 'Administration' %}
+        <a class="btn btn-glass btn-sm" href="{% url 'users_list' %}"><svg class="ic"><use href="#i-users"/></svg>Пользователи</a>
+      {% endif %}{% endfor %}
+      <a class="btn btn-glass btn-sm" href="{% url 'logout' %}"><svg class="ic"><use href="#i-logout"/></svg>Выйти</a>
+    </div>
+  </div>
+</section>
+
+<section class="stats" style="grid-template-columns: repeat(2, 1fr)">
+  <div class="stat glass rise" style="--i: 1"><b>{{ user.issues.count }}</b><span>Создано заявок</span></div>
+  <div class="stat glass rise" style="--i: 2"><b>{{ user.helping.count }}</b><span>Помогаете</span></div>
+</section>
+{% endblock %}

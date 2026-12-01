@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}{% if issue %}Изменить заявку{% else %}Новая заявка{% endif %}{% endblock %}
+{% block content %}
+<a class="back" href="{% if issue %}{% url 'issue_detail' issue.id %}{% else %}{% url 'issue_list' %}{% endif %}"><svg class="ic"><use href="#i-back"/></svg>Назад</a>
+
+<form class="sheet sheet-wide glass rise" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <h1>{% if issue %}Изменить заявку{% else %}Новая заявка{% endif %}</h1>
+  <p class="lead">Чем точнее адрес и фото, тем быстрее найдётся помощник.</p>
+
+  <label class="drop" for="photo" style="margin-top: 22px">
+    <svg class="ic" style="width: 30px; height: 30px"><use href="#i-camera"/></svg>
+    <b>{% if issue %}Заменить фото{% else %}Добавить фото{% endif %}</b>
+    <span>JPG или PNG до 5 МБ</span>
+    <input id="photo" type="file" name="photo" accept="image/*" {% if not issue %}required{% endif %}>
+  </label>
+
+  <label for="title">Что случилось</label>
+  <input class="field" id="title" type="text" name="title" maxlength="120" value="{{ issue.title }}" placeholder="Например: сломан фонарь у подъезда" required>
+
+  <label>Категория</label>
+  <div class="cats">
+    {% for c in categories %}
+      <input type="radio" id="cat{{ c.id }}" name="category" value="{{ c.id }}" {% if issue.category.id == c.id %}checked{% endif %} required>
+      <label for="cat{{ c.id }}">{{ c.category_name }}</label>
+    {% endfor %}
+  </div>
+
+  <label for="location">Где это</label>
+  <input class="field" id="location" type="text" name="location" maxlength="120" value="{{ issue.location }}" placeholder="Улица, дом или ориентир" required>
+
+  <label for="description">Подробности</label>
+  <textarea class="field" id="description" name="description" rows="5" placeholder="Что именно сломано и чем это мешает" required>{{ issue.description }}</textarea>
+
+  <div class="actions" style="margin-top: 26px">
+    <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg>{% if issue %}Сохранить{% else %}Опубликовать{% endif %}</button>
+    <a class="btn btn-glass" href="{% if issue %}{% url 'issue_detail' issue.id %}{% else %}{% url 'issue_list' %}{% endif %}">Отмена</a>
+  </div>
+</form>
+{% endblock %}
