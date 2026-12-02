@@ -2,22 +2,42 @@
 {% block title %}Главная{% endblock %}
 {% block content %}
 <section class="hero glass rise">
-  <h1>Видишь проблему во дворе? Сообщи, и соседи помогут</h1>
-  <p class="lead">Яма на дороге, сломанный фонарь, переполненный контейнер. Сфотографируй, укажи адрес, и кто-нибудь рядом возьмётся за дело.</p>
-  <div class="actions">
-    {% if user.is_authenticated %}
-      <a class="btn btn-primary" href="{% url 'issue_create' %}"><svg class="ic"><use href="#i-plus"/></svg>Сообщить о проблеме</a>
-    {% else %}
-      <a class="btn btn-primary" href="{% url 'registration' %}">Присоединиться</a>
-    {% endif %}
-    <a class="btn btn-glass" href="{% url 'issue_list' %}">Смотреть заявки</a>
+  <div class="hero-text">
+    <h1>Видишь проблему во дворе? Сообщи, и соседи помогут</h1>
+    <p class="lead">Яма на дороге, сломанный фонарь, переполненный контейнер. Сфотографируй, укажи адрес, и кто-нибудь рядом возьмётся за дело.</p>
+    <div class="actions">
+      {% if user.is_authenticated %}
+        <a class="btn btn-primary" href="{% url 'issue_create' %}"><svg class="ic"><use href="#i-plus"/></svg>Сообщить о проблеме</a>
+      {% else %}
+        <a class="btn btn-primary" href="{% url 'registration' %}">Присоединиться</a>
+      {% endif %}
+      <a class="btn btn-glass" href="{% url 'issue_list' %}">Смотреть заявки</a>
+    </div>
+  </div>
+
+  <div class="house" data-total="{{ total }}" data-taken="{{ taken }}" data-fixed="{{ fixed }}" aria-label="Дом из заявок: чем больше горит окон, тем больше исправлено">
+    <div class="house-scene">
+      <div class="house-body glass">
+        <div class="windows" aria-hidden="true">
+          <i class="win"></i><i class="win"></i><i class="win"></i><i class="win"></i><i class="win"></i>
+          <i class="win"></i><i class="win"></i><i class="win"></i><i class="win"></i><i class="win"></i>
+          <i class="win"></i><i class="win"></i><i class="win"></i><i class="win"></i><i class="win"></i>
+          <i class="win"></i><i class="win"></i><i class="win"></i><i class="win"></i><i class="win"></i>
+          <i class="win"></i><i class="win"></i><i class="win"></i><i class="win"></i><i class="win"></i>
+          <i class="win"></i><i class="win"></i><i class="win"></i><i class="win"></i><i class="win"></i>
+        </div>
+        <div class="door"></div>
+      </div>
+      <div class="lamp-post"><i></i></div>
+    </div>
+    <p class="house-cap">Окна показывают долю заявок. Жёлтое горит: исправлено. Синее: сосед уже работает.</p>
   </div>
 </section>
 
 <section class="stats">
-  <div class="stat glass rise" style="--i: 1"><b>{{ total }}</b><span>Всего заявок</span></div>
-  <div class="stat glass rise" style="--i: 2"><b>{{ taken }}</b><span>Соседи взялись помочь</span></div>
-  <div class="stat glass rise" style="--i: 3"><b>{{ fixed }}</b><span>Исправлено</span></div>
+  <div class="stat stat-all glass rise" style="--i: 1"><b>{{ total }}</b><span>Всего заявок</span></div>
+  <div class="stat stat-work glass rise" style="--i: 2"><b>{{ taken }}</b><span>Соседи взялись помочь</span></div>
+  <div class="stat stat-lit glass rise" style="--i: 3"><b>{{ fixed }}</b><span>Исправлено</span></div>
 </section>
 
 {% if categories %}
@@ -39,4 +59,38 @@
     </div>
   {% endfor %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var house = document.querySelector('.house');
+    if (!house) return;
+    var wins = [].slice.call(house.querySelectorAll('.win'));
+    var box = house.querySelector('.windows');
+    var total = +house.dataset.total, taken = +house.dataset.taken, fixed = +house.dataset.fixed;
+    var N = wins.length;
+    if (total > 0) {
+      var lit = Math.round(fixed / total * N), work = Math.round(taken / total * N);
+      if (fixed > 0 && lit === 0) lit = 1;
+      if (taken > 0 && work === 0) work = 1;
+      if (lit + work > N) work = N - lit;
+      var order = [7, 22, 3, 14, 28, 10, 19, 1, 25, 16, 5, 12, 29, 8, 21, 0, 17, 26, 4, 13, 23, 9, 2, 18, 27, 6, 15, 24, 11, 20];
+      order.forEach(function (idx, k) {
+        var cls = k < lit ? 'lit' : (k < lit + work ? 'work' : '');
+        if (!cls) return;
+        wins[idx].style.setProperty('--d', (k % 5) * -0.7 + 's');
+        setTimeout(function () { wins[idx].classList.add(cls); }, 500 + k * 110);
+      });
+      if (fixed > 0) setTimeout(function () { house.dataset.lamp = 'on'; }, 500 + lit * 110);
+    }
+    function hl(v) { return function () { if (v) box.dataset.hl = v; else delete box.dataset.hl; }; }
+    [['.stat-lit', 'lit'], ['.stat-work', 'work']].forEach(function (p) {
+      var el = document.querySelector(p[0]);
+      if (!el) return;
+      el.addEventListener('mouseenter', hl(p[1]));
+      el.addEventListener('mouseleave', hl(null));
+    });
+  })();
+</script>
 {% endblock %}

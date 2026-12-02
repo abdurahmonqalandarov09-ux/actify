@@ -1,18 +1,21 @@
 {% extends 'base.html' %}
 {% block title %}{{ person.username }}{% endblock %}
 {% block content %}
-<a class="back" href="{% url 'issue_list' %}"><svg class="ic"><use href="#i-back"/></svg>Все заявки</a>
+<a class="back" href="{% url 'users_list' %}"><svg class="ic"><use href="#i-back"/></svg>Пользователи</a>
 
 <section class="profile-head glass rise">
   {% include '_avatar.html' with u=person size='avatar-lg' %}
   <div>
     <h1>{{ person.username }}</h1>
-    {% if person.show_phone and person.phone %}
-      <p style="display: flex; align-items: center; gap: 8px"><svg class="ic"><use href="#i-phone"/></svg>{{ person.phone }}</p>
+    {% if person.phone %}
+      <p style="display: flex; align-items: center; gap: 8px"><svg class="ic"><use href="#i-phone"/></svg><a href="tel:{{ person.phone }}" style="text-decoration: none">{{ person.phone }}</a></p>
     {% else %}
-      <p class="hint">Телефон скрыт</p>
+      <p class="hint">Телефон не указан</p>
     {% endif %}
     <div class="chips">
+      {% for g in person.groups.all %}
+        <span class="chip chip-role"><i></i>{% if g.name == 'Administration' %}Администрация{% else %}Житель{% endif %}</span>
+      {% endfor %}
       {% if person.is_blocked %}<span class="chip chip-rejected"><i></i>Заблокирован</span>{% endif %}
     </div>
   </div>

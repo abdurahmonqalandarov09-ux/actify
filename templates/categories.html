@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Категории{% endblock %}
+{% block content %}
+<h1 class="page-title">Категории</h1>
+<p class="lead" style="margin: -10px 0 22px">Жители выбирают категорию при создании заявки. Удалить можно только ту, в которой нет заявок.</p>
+
+<form class="add-row glass rise" method="post" action="{% url 'category_list' %}">
+  {% csrf_token %}
+  <input class="field" type="text" name="category_name" maxlength="50" placeholder="Название новой категории, например: Дороги" required aria-label="Название категории">
+  <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-plus"/></svg>Добавить</button>
+</form>
+
+<div class="list" style="margin-top: 22px">
+  {% for c in categories %}
+    <div class="row glass rise" style="--i: {{ forloop.counter }}">
+      <span class="cat-icon"><svg class="ic"><use href="#i-tag"/></svg></span>
+      <div class="grow">
+        <a href="{% url 'issue_list' %}?category={{ c.id }}">{{ c.category_name }}</a>
+        <small>Заявок: {{ c.issues.count }}</small>
+      </div>
+      <form method="post" action="{% url 'category_delete' c.id %}">
+        {% csrf_token %}
+        {% if c.issues.count %}
+          <button class="btn btn-glass btn-sm" type="button" disabled title="В категории есть заявки">Удалить</button>
+        {% else %}
+          <button class="btn btn-danger btn-sm" type="submit"><svg class="ic"><use href="#i-trash"/></svg>Удалить</button>
+        {% endif %}
+      </form>
+    </div>
+  {% empty %}
+    <div class="empty glass">
+      <svg class="ic"><use href="#i-tag"/></svg>
+      <h3>Категорий пока нет</h3>
+      <p>Добавьте первую в форме выше, и жители смогут создавать заявки.</p>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

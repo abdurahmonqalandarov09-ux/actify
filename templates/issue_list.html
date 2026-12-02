@@ -6,7 +6,7 @@
 <form class="toolbar" method="get" action="{% url 'issue_list' %}">
   <div class="search">
     <svg class="ic"><use href="#i-search"/></svg>
-    <input class="field" type="search" name="q" value="{{ query|default:'' }}" placeholder="Поиск по названию, описанию, адресу">
+    <input class="field" type="search" name="q" autocomplete="off" value="{{ query|default:'' }}" placeholder="Поиск по названию, описанию, адресу">
   </div>
   <input type="hidden" name="status" value="{{ selected_status|default:'' }}">
   <input type="hidden" name="category" value="{{ selected_category|default:'' }}">

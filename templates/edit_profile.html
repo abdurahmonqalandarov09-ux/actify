@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Редактировать профиль{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'profile' %}"><svg class="ic"><use href="#i-back"/></svg>Профиль</a>
+
+<form class="sheet glass rise" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <h1>Редактировать профиль</h1>
+  <p class="lead">Ваш телефон видят другие жители, чтобы сосед мог позвонить и договориться о помощи.</p>
+
+  <div class="avatar-edit">
+    {% include '_avatar.html' with u=user size='avatar-lg' %}
+    <label class="btn btn-glass btn-sm" for="avatar-file" style="margin: 0"><svg class="ic"><use href="#i-camera"/></svg>Сменить фото
+      <input id="avatar-file" type="file" name="photo" accept="image/*" hidden>
+    </label>
+  </div>
+
+  <label for="phone">Телефон</label>
+  <input class="field" id="phone" type="tel" name="phone" maxlength="13" value="{{ user.phone }}" placeholder="+992900000000">
+
+  <div class="actions" style="margin-top: 26px">
+    <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg>Сохранить</button>
+    <a class="btn btn-glass" href="{% url 'profile' %}">Отмена</a>
+  </div>
+</form>
+{% endblock %}

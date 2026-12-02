@@ -24,7 +24,9 @@ def registration(request):
     if request.method == 'POST':
         username = request.POST.get('username', '').strip()
         email = request.POST.get('email', '').strip()
+        # phone = request.POST.get('phone', '').strip()
         password = request.POST.get('password', '')
+
 
         if not username or not password or not email:
             messages.error(request, 'Заполните все поля!')
@@ -73,7 +75,7 @@ def confirm_email(request):
             user.groups.add(group)
             confirm.delete()
             login(request, user)
-            messages.success(request, 'Ваша почта была подтверждена, Доюропожаловать!')
+            messages.success(request, 'Ваша почта была подтверждена, Добропожаловать!')
             return redirect('profile')
         messages.error(request, 'Неверный код!')
         return render(request, 'confirm_email.html', {'username': username})
@@ -87,10 +89,15 @@ def login_user(request):
         password = request.POST.get('password', '')
         user = authenticate(request, username=username, password=password)
         if user:
-            login(request, user)
-            return redirect('profile')
-        messages.error(request, 'Неверные данные или почта не подверждена')
-        return redirect('login')
+            if user.is_blocked:
+                messages.error(request, 'Ваш аккаунт заблокирован!')
+                return redirect('login')
+            elif user:
+                login(request, user)
+                return redirect('profile')
+            else:
+                messages.error(request, 'Неверные данные или почта не подверждена')
+                return redirect('login')
     return render(request, 'login.html')
 
 
@@ -107,12 +114,51 @@ def profile(request):
 
 
 
+
+
+@login_required
+def edit_profile(request):
+    if request.method == 'POST':
+        phone = request.POST.get('phone', '').strip()
+        show_phone = request.POST.get('show_phone') == 'on'
+        photo = request.FILES.get('photo')
+        if len(phone) > 13:
+            messages.error(request, 'Телефон не длиннее 13 символов!')
+            return render(request, 'edit_profile.html')
+        if photo and photo.size > 10 * 1024 * 1024:
+            messages.error(request, 'Нельзя загрузить фото больше 10 МБ!')
+            return render(request, 'edit_profile.html')
+        request.user.phone = phone
+        # request.user.show_phone = show_phone
+        if photo:
+            request.user.photo = photo
+        request.user.save()
+        messages.success(request, 'Профиль обновлён!')
+        return redirect('profile')
+    return render(request, 'edit_profile.html')
+
+
+
+
+
+
+
+
+
+
 @login_required
 def user_profile(request, id):
     person = get_object_or_404(CustomUser, id=id)
     issues = person.issues.order_by('-created_at')
     helped = person.helping.filter(status = 'fixed').count()
     return render(request, 'user_profile.html', {'issues': issues, 'helped': helped, 'person': person})
+
+
+
+
+
+
+
 
 
 
@@ -146,15 +192,21 @@ def issue_list(request):
         issues = issues.filter(status=status)
     if category.isdigit():
         issues = issues.filter(category=category)
-    return render(request, 'issue_list.html', {'query': query, 'status': status, 'category': category, 'selected_status': status, 'selected_category': category})
+    return render(request, 'issue_list.html', {
+    'issues': issues,
+    'categories': Category.objects.all(),
+    'query': query,
+    'selected_status': status,
+    'selected_category': category,
+})
 
 
 
 
 
 def issue_detail(request, id):
-    issues = get_object_or_404(Issue, id=id)
-    return render(request, 'issue_detail.html', {'issues': issues, 'is_staff_member': administration(request.user)})
+    issue = get_object_or_404(Issue, id=id)
+    return render(request, 'issue_detail.html', {'issue': issue, 'is_staff_member': administration(request.user)})
 
 
 
@@ -172,10 +224,10 @@ def issue_create(request):
         photo = request.FILES.get('photo')
         if not title or not description or not location or not category_id or not photo:
             messages.error(request, 'Заполните все поля и добавьте фото!')
-            return render(request, 'issue_create.html', {'issue': None, 'categories': categories})
+            return render(request, 'issue_form.html', {'issue': None, 'categories': categories})
         if photo.size > 10 * 1024 * 1024:
             messages.error(request, 'Нельзя загрузить фото больше 10МБ!')
-            return render(request, 'issue_create.html', {'issue': None, 'categories': categories})
+            return render(request, 'issue_form.html', {'issue': None, 'categories': categories})
         category = get_object_or_404(Category, id=category_id)
         issue = Issue.objects.create(
             title=title,
@@ -274,22 +326,23 @@ def take_issue(request, id):
         redirect_blocked = blocked(request)
         if redirect_blocked:
             return redirect_blocked
+
         if issue.author == request.user:
-            messages.error('Нельзя взять свою заявку!')
-        if issue.status != 'new':
-            messages.error('Эту заявка уже занята!')
+            messages.error(request, 'Нельзя взять свою заявку!')
+        elif issue.status != 'new':
+            messages.error(request, 'Эту заявку уже взяли!')
         else:
             issue.helper = request.user
             issue.status = 'accepted'
             issue.save()
-            messages.success('Вы взялись за эту заявку!')
+            messages.success(request, 'Вы взялись за эту заявку!')
     return redirect('issue_detail', id=id)
 
 
 
 
 @login_required
-def reject_issue(request, id):
+def release_issue(request, id):
     issue = get_object_or_404(Issue, id=id)
     if request.method == 'POST':
         redirect_blocked = blocked
@@ -315,4 +368,179 @@ def change_status(request, id):
         note = request.POST.get('note', '').strip()
         is_admin = administration(request.user)
         if new_status == 'fixed':
-            if issue.
+            if issue.status != 'accepted':
+                messages.error(request, 'Закрыть можно только принятую заявку!')
+            elif issue.helper != request.user and not is_admin:
+                messages.error(request, 'Заявку может закрыть только исполнитель!')
+            else:
+                issue.status = 'fixed'
+                issue.note = note
+                issue.save()
+                messages.success(request, 'Заявка отмечено как исправлено!')
+        elif new_status == 'rejected':
+            if not is_admin:
+                messages.error(request, 'Заявку может отклонить только сотрудник!')
+            elif issue.status not in ('new', 'accepted'):
+                messages.error(request, 'Этой заявке уже нельзя отказать!')
+            elif not note:
+                messages.error(request, 'Укажите причину отказа!')
+            else:
+                issue.status = 'rejected'
+                issue.note = note
+                issue.save()
+                messages.success(request, 'Заявка отклонена!')
+        else:
+            messages.error(request, 'Неверный статус!')
+    return redirect('issue_detail', id=id)
+
+
+
+
+
+
+@login_required
+def add_comment(request, id):
+    issue = get_object_or_404(Issue, id=id)
+    if request.method == 'POST':
+        redirect_blocked = blocked(request)
+        if redirect_blocked:
+            return redirect_blocked
+        text = request.POST.get('text', '').strip()
+        if not text:
+            messages.error(request, 'Напишите комментариий')
+        else:
+            Comment.objects.create(
+                issue=issue,
+                author=request.user,
+                text=text
+            )
+            messages.success(request, 'Комментарий добавлен!')
+    return redirect('issue_detail', id=id)
+
+
+
+@login_required
+def my_issues(request):
+    issues = request.user.issues.select_related('author', 'category').order_by('-created_at')
+    helping = request.user.helping.select_related('author', 'category').order_by('-created_at')
+    return render(request, 'my_issues.html', {'issues': issues, 'helping': helping})
+
+
+
+
+
+
+
+
+@login_required
+def users_list(request):
+    if not administration(request.user):
+        messages.error(request, 'У вас нет доступа!')
+        return redirect('home')
+    users = CustomUser.objects.exclude(id=request.user.id).order_by('username')
+    return render(request, 'users_list.html', {'users': users})
+
+
+
+
+
+
+
+
+@login_required
+def block_user(request, id):
+    if not administration(request.user):
+        messages.error(request, 'У вас нет доступа!')
+        return redirect('home')
+    person = get_object_or_404(CustomUser, id=id)
+    if request.method == 'POST':
+        if person == request.user or person.is_superuser:
+            messages.error(request, 'Этого пользователя заблокировать нельзя!')
+        else:
+            person.is_blocked = not person.is_blocked
+            person.save()
+            if person.is_blocked:
+                messages.success(request, f'{person.username} заблокирован!')
+            else:
+                messages.success(request, f'{person.username} разблокирован!')
+    return redirect('users_list')
+
+
+
+
+
+
+
+@login_required
+def category_list(request):
+    if not administration(request.user):
+        messages.error(request, 'У вас нет доступа!')
+        return redirect('home')
+    if request.method == 'POST':
+        name = request.POST.get('category_name', '').strip()
+        if not name:
+            messages.error(request, 'Введите название категории!')
+        elif Category.objects.filter(category_name__iexact=name).exists():
+            messages.error(request, 'Такая категория уже есть!')
+        else:
+            Category.objects.create(category_name=name)
+            messages.success(request, 'Категория добавлена!')
+        return redirect('category_list')
+    categories = Category.objects.order_by('category_name')
+    return render(request, 'categories.html', {'categories': categories})
+
+
+
+
+
+
+
+@login_required
+def category_delete(request, id):
+    if not administration(request.user):
+        messages.error(request, 'У вас нет доступа!')
+        return redirect('home')
+    category = get_object_or_404(Category, id=id)
+    if request.method == 'POST':
+        if category.issues.exists():
+            messages.error(request, 'В этой категории есть заявки, удалить нельзя!')
+        else:
+            category.delete()
+            messages.success(request, 'Категория удалена!')
+    return redirect('category_list')
+
+
+
+
+
+
+
+
+
+
+from django.core.mail import send_mass_mail
+
+@login_required
+def announcement_create(request):
+    if not administration(request.user):
+        messages.error(request, 'У вас нет доступа!')
+        return redirect('home')
+    if request.method == 'POST':
+        title = request.POST.get('title', '').strip()
+        text = request.POST.get('text', '').strip()
+        if not title or not text:
+            messages.error(request, 'Заполните тему и текст!')
+            return render(request, 'announcement_form.html')
+        emails = CustomUser.objects.filter(
+            is_active=True, is_blocked=False
+        ).exclude(email='').values_list('email', flat=True)
+        letters = [(f'ЧистоДвор: {title}', text, settings.DEFAULT_FROM_EMAIL, [e]) for e in emails]
+        try:
+            sent = send_mass_mail(letters)
+        except Exception:
+            messages.error(request, 'Не удалось отправить письма. Проверьте настройки почты.')
+            return render(request, 'announcement_form.html')
+        Announcement.objects.create(title=title, text=text, author=request.user, sent_count=sent)
+        messages.success(request, f'Оповещение отправлено: {sent} получателей!')
+        return redirect('announcement_list')
+    return render(request, 'announcement_form.html')

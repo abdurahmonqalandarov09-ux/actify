@@ -10,8 +10,11 @@
       {% include '_avatar.html' with u=u size='' %}
       <div class="grow">
         <a href="{% url 'user_profile' u.id %}">{{ u.username }}</a>
-        <small>{{ u.email }}</small>
+        <small>{{ u.email }}{% if u.phone %} · {{ u.phone }}{% endif %}</small>
       </div>
+      {% for g in u.groups.all %}
+        <span class="chip chip-role"><i></i>{% if g.name == 'Administration' %}Администрация{% else %}Житель{% endif %}</span>
+      {% endfor %}
       {% if u.is_blocked %}<span class="chip chip-rejected"><i></i>Заблокирован</span>{% endif %}
       <form method="post" action="{% url 'block_user' u.id %}">
         {% csrf_token %}

@@ -23,6 +23,8 @@
     {% for c in categories %}
       <input type="radio" id="cat{{ c.id }}" name="category" value="{{ c.id }}" {% if issue.category.id == c.id %}checked{% endif %} required>
       <label for="cat{{ c.id }}">{{ c.category_name }}</label>
+    {% empty %}
+      <p class="hint">Категорий пока нет, поэтому заявку создать нельзя. Попросите сотрудника добавить их на странице «Категории».</p>
     {% endfor %}
   </div>
 
