@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Оповещения{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Оповещения</h1>
+    <p class="lead">История писем, которые ушли жителям на почту.</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'announcement_create' %}"><svg class="ic"><use href="#i-mail"/></svg>Новое оповещение</a>
+</div>
+
+<div class="list">
+  {% for a in announcements %}
+    <article class="glass block rise" style="--i: {{ forloop.counter }}">
+      <h2>{{ a.title }}</h2>
+      <div class="prose">{{ a.text|linebreaks }}</div>
+      <div class="mail-meta">
+        <span class="chip chip-role"><i></i>Получили: {{ a.sent_count }}</span>
+        <span class="hint">{{ a.created_at|date:"j E Y, H:i" }}{% if a.author %} · {{ a.author.username }}{% endif %}</span>
+      </div>
+    </article>
+  {% empty %}
+    <div class="empty glass">
+      <svg class="ic"><use href="#i-mail"/></svg>
+      <h3>Оповещений ещё не было</h3>
+      <p>Когда понадобится предупредить жителей, нажмите «Новое оповещение».</p>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

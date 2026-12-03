@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Новая новость{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'news_list' %}"><svg class="ic"><use href="#i-back"/></svg>Все новости</a>
+
+<form class="sheet sheet-wide glass rise" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <h1>Новая новость</h1>
+  <p class="lead">Её увидят все жители. Пишите по делу и без грубостей: сотрудники могут удалить новость.</p>
+
+  <label for="title">Заголовок</label>
+  <input class="field" id="title" type="text" name="title" maxlength="150" placeholder="Например: В субботу уберём двор" required>
+
+  <label for="text">Текст</label>
+  <textarea class="field" id="text" name="text" rows="7" placeholder="Что, где и когда" required></textarea>
+
+  <label class="drop" for="news-photo" style="margin-top: 20px">
+    <svg class="ic" style="width: 28px; height: 28px"><use href="#i-camera"/></svg>
+    <b>Добавить фото</b>
+    <span>Необязательно. JPG или PNG до 5 МБ</span>
+    <input id="news-photo" type="file" name="photo" accept="image/*">
+  </label>
+
+  <div class="actions" style="margin-top: 26px">
+    <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-send"/></svg>Опубликовать</button>
+    <a class="btn btn-glass" href="{% url 'news_list' %}">Отмена</a>
+  </div>
+</form>
+{% endblock %}

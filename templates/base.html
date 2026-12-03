@@ -25,11 +25,18 @@
     <nav class="nav-links" aria-label="Основное меню">
       <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}on{% endif %}">Главная</a>
       <a href="{% url 'issue_list' %}" class="{% if request.resolver_match.url_name == 'issue_list' %}on{% endif %}">Заявки</a>
+      <a href="{% url 'news_list' %}" class="{% if request.resolver_match.url_name == 'news_list' %}on{% endif %}">Новости</a>
       {% if user.is_authenticated %}
         <a href="{% url 'my_issues' %}" class="{% if request.resolver_match.url_name == 'my_issues' %}on{% endif %}">Мои заявки</a>
         {% for g in user.groups.all %}{% if g.name == 'Administration' %}
-          <a href="{% url 'users_list' %}" class="{% if request.resolver_match.url_name == 'users_list' %}on{% endif %}">Пользователи</a>
-          <a href="{% url 'category_list' %}" class="{% if request.resolver_match.url_name == 'category_list' %}on{% endif %}">Категории</a>
+          <details class="nav-more">
+            <summary>Управление<svg class="ic"><use href="#i-chevron"/></svg></summary>
+            <div class="nav-menu glass">
+              <a href="{% url 'users_list' %}"><svg class="ic"><use href="#i-users"/></svg>Пользователи</a>
+              <a href="{% url 'category_list' %}"><svg class="ic"><use href="#i-tag"/></svg>Категории</a>
+              <a href="{% url 'announcement_list' %}"><svg class="ic"><use href="#i-mail"/></svg>Оповещения</a>
+            </div>
+          </details>
         {% endif %}{% endfor %}
       {% endif %}
     </nav>
@@ -61,14 +68,17 @@
     <a href="{% url 'issue_list' %}" class="{% if request.resolver_match.url_name == 'issue_list' %}on{% endif %}"><svg class="ic"><use href="#i-list"/></svg><span>Заявки</span></a>
     {% if user.is_authenticated %}
       <a class="dock-plus" href="{% url 'issue_create' %}" aria-label="Сообщить о проблеме"><svg class="ic"><use href="#i-plus"/></svg></a>
-      <a href="{% url 'my_issues' %}" class="{% if request.resolver_match.url_name == 'my_issues' %}on{% endif %}"><svg class="ic"><use href="#i-inbox"/></svg><span>Мои</span></a>
+      <a href="{% url 'news_list' %}" class="{% if request.resolver_match.url_name == 'news_list' %}on{% endif %}"><svg class="ic"><use href="#i-chat"/></svg><span>Новости</span></a>
       <a href="{% url 'profile' %}" class="{% if request.resolver_match.url_name == 'profile' %}on{% endif %}"><svg class="ic"><use href="#i-user"/></svg><span>Профиль</span></a>
     {% else %}
+      <a href="{% url 'news_list' %}" class="{% if request.resolver_match.url_name == 'news_list' %}on{% endif %}"><svg class="ic"><use href="#i-chat"/></svg><span>Новости</span></a>
       <a href="{% url 'login' %}" class="{% if request.resolver_match.url_name == 'login' %}on{% endif %}"><svg class="ic"><use href="#i-login"/></svg><span>Войти</span></a>
-      <a href="{% url 'registration' %}" class="{% if request.resolver_match.url_name == 'registration' %}on{% endif %}"><svg class="ic"><use href="#i-user-plus"/></svg><span>Регистрация</span></a>
     {% endif %}
   </nav>
   <script>
+    document.addEventListener('click', function (e) {
+      document.querySelectorAll('.nav-more[open]').forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); });
+    });
     document.addEventListener('pointermove', function (e) {
       var g = e.target.closest && e.target.closest('.glass');
       if (!g) return;

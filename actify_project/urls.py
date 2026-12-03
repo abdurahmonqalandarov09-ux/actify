@@ -25,6 +25,12 @@ urlpatterns = [
     path('categories/', category_list, name='category_list'),
     path('categories/<int:id>/delete/', category_delete, name='category_delete'),
     path('profile/', profile, name='profile'),
-    path('edit_profile/', edit_profile, name='edit_profile')
+    path('edit_profile/', edit_profile, name='edit_profile'),
+    path('news/', news_list, name='news_list'),
+    path('news/create/', news_create, name='news_create'),
+    path('news/<int:id>/', news_detail, name='news_detail'),
+    path('news/<int:id>/delete/', news_delete, name='news_delete'),
+    path('announcements/', announcement_list, name='announcement_list'),
+    path('announcements/create/', announcement_create, name='announcement_create'),
     
 ]

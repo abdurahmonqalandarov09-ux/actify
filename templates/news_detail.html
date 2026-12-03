@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'news_list' %}"><svg class="ic"><use href="#i-back"/></svg>Все новости</a>
+
+<article class="article glass rise">
+  {% if item.photo %}
+    <img class="article-photo" src="{{ item.photo.url }}" alt="{{ item.title }}">
+  {% endif %}
+  <div class="article-body">
+    <h1>{{ item.title }}</h1>
+    <div class="byline">
+      <a class="person" href="{% url 'user_profile' item.author.id %}">{% include '_avatar.html' with u=item.author size='avatar-sm' %}{{ item.author.username }}</a>
+      <time>{{ item.created_at|date:"j E Y, H:i" }}</time>
+    </div>
+    <div class="prose">{{ item.text|linebreaks }}</div>
+
+    {% if user.is_authenticated %}{% if item.author == user or is_staff_member %}
+      <form method="post" action="{% url 'news_delete' item.id %}" onsubmit="return confirm('Удалить эту новость?')">
+        {% csrf_token %}
+        <button class="btn btn-danger btn-sm" type="submit"><svg class="ic"><use href="#i-trash"/></svg>Удалить новость</button>
+      </form>
+    {% endif %}{% endif %}
+  </div>
+</article>
+{% endblock %}

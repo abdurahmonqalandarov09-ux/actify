@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}{{ person.username }}{% endblock %}
 {% block content %}
-<a class="back" href="{% url 'users_list' %}"><svg class="ic"><use href="#i-back"/></svg>Пользователи</a>
+<a class="back" href="{% url 'issue_list' %}"><svg class="ic"><use href="#i-back"/></svg>Все заявки</a>
 
 <section class="profile-head glass rise">
   {% include '_avatar.html' with u=person size='avatar-lg' %}

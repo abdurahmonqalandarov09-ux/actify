@@ -87,7 +87,7 @@ class Comment(models.Model):
 class News(models.Model):
     title = models.CharField(max_length=120)
     text = models.TextField()
-    photo = models.ImageField(upload_to='images/')
+    photo = models.ImageField(upload_to='images/', blank=True)
     author = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='news')
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -104,6 +104,7 @@ class Announcement(models.Model):
     text = models.TextField()
     author = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, related_name='announcement')
     sent_count = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
 
 
     def __str__(self):

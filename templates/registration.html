@@ -9,6 +9,10 @@
     {% csrf_token %}
     <label for="username">Имя пользователя</label>
     <input class="field" id="username" type="text" name="username" autocomplete="username" required>
+    <label for="phone">Телефон</label>
+    <input class="field" id="phone" type="tel" name="phone" maxlength="13" placeholder="+992900000000">
+    <label for="photo">Фото профиля (необязательно)</label>
+    <input class="field" id="photo" type="file" name="photo" accept="image/*">
     <label for="email">Email</label>
     <input class="field" id="email" type="email" name="email" autocomplete="email" required>
     <label for="password">Пароль</label>

@@ -17,6 +17,7 @@
       {% for g in user.groups.all %}{% if g.name == 'Administration' %}
         <a class="btn btn-glass btn-sm" href="{% url 'users_list' %}"><svg class="ic"><use href="#i-users"/></svg>Пользователи</a>
         <a class="btn btn-glass btn-sm" href="{% url 'category_list' %}"><svg class="ic"><use href="#i-tag"/></svg>Категории</a>
+        <a class="btn btn-glass btn-sm" href="{% url 'announcement_list' %}"><svg class="ic"><use href="#i-mail"/></svg>Оповещения</a>
       {% endif %}{% endfor %}
       <a class="btn btn-glass btn-sm" href="{% url 'edit_profile' %}"><svg class="ic"><use href="#i-edit"/></svg>Редактировать</a>
       <a class="btn btn-glass btn-sm" href="{% url 'logout' %}"><svg class="ic"><use href="#i-logout"/></svg>Выйти</a>

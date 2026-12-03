@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Новости{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Новости двора</h1>
+    <p class="lead">Что происходит рядом: объявления соседей и важные новости.</p>
+  </div>
+  {% if user.is_authenticated %}
+    <a class="btn btn-primary" href="{% url 'news_create' %}"><svg class="ic"><use href="#i-plus"/></svg>Написать новость</a>
+  {% else %}
+    <a class="btn btn-glass" href="{% url 'login' %}">Войдите, чтобы написать</a>
+  {% endif %}
+</div>
+
+<div class="grid news-grid">
+  {% for n in news_items %}
+    <a class="card glass rise" style="--i: {{ forloop.counter }}" href="{% url 'news_detail' n.id %}">
+      <div class="card-photo">
+        {% if n.photo %}
+          <img src="{{ n.photo.url }}" alt="{{ n.title }}" loading="lazy">
+        {% else %}
+          <div class="card-noimg"><svg class="ic"><use href="#i-chat"/></svg></div>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        <h3>{{ n.title }}</h3>
+        <p class="snippet">{{ n.text|truncatewords:26 }}</p>
+        <div class="card-foot">
+          {% include '_avatar.html' with u=n.author size='avatar-sm' %}
+          <span class="who">{{ n.author.username }}</span>
+          <time>{{ n.created_at|timesince }} назад</time>
+        </div>
+      </div>
+    </a>
+  {% empty %}
+    <div class="empty glass">
+      <svg class="ic"><use href="#i-chat"/></svg>
+      <h3>Новостей пока нет</h3>
+      <p>Расскажите соседям, что происходит во дворе: субботник, встреча, перекрытая дорога.</p>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

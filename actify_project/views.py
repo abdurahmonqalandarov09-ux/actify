@@ -24,12 +24,19 @@ def registration(request):
     if request.method == 'POST':
         username = request.POST.get('username', '').strip()
         email = request.POST.get('email', '').strip()
-        # phone = request.POST.get('phone', '').strip()
+        phone = request.POST.get('phone', '').strip()
         password = request.POST.get('password', '')
+        photo = request.FILES.get('photo')
 
 
         if not username or not password or not email:
             messages.error(request, 'Заполните все поля!')
+            return render(request, 'registration.html')
+        if len(phone) > 13:
+            messages.error(request, 'Телефон не длиннее 13 символов!')
+            return render(request, 'registration.html')
+        if photo and photo.size > 5 * 1024 * 1024:
+            messages.error(request, 'Нельзя загрузить фото больше 5 МБ!')
             return render(request, 'registration.html')
 
         CustomUser.objects.filter(username=username, is_active=False).delete()
@@ -43,11 +50,15 @@ def registration(request):
             return render(request, 'registration.html')
 
         user = CustomUser.objects.create_user(
-            username=username,
-            email=email,
-            password=password,
-            is_active=False
-        )
+        username=username,
+        email=email,
+        password=password,
+        phone=phone,
+        is_active=False
+    )
+        if photo:
+            user.photo = photo
+        user.save()
         code = str(randint(100000, 999999))
         EmailConfirm.objects.update_or_create(user=user, defaults={'code': code})
         send_mail(
@@ -58,6 +69,9 @@ def registration(request):
         )
         return render(request, 'confirm_email.html', {'username': username})
     return render(request, 'registration.html')
+
+
+
 
 
 def confirm_email(request):
@@ -83,6 +97,9 @@ def confirm_email(request):
 
 
 
+
+
+
 def login_user(request):
     if request.method == 'POST':
         username = request.POST.get('username', '')
@@ -92,14 +109,11 @@ def login_user(request):
             if user.is_blocked:
                 messages.error(request, 'Ваш аккаунт заблокирован!')
                 return redirect('login')
-            elif user:
-                login(request, user)
-                return redirect('profile')
-            else:
-                messages.error(request, 'Неверные данные или почта не подверждена')
-                return redirect('login')
+            login(request, user)
+            return redirect('profile')
+        messages.error(request, 'Неверные данные или почта не подтверждена')
+        return redirect('login')
     return render(request, 'login.html')
-
 
 
 @login_required
@@ -544,3 +558,74 @@ def announcement_create(request):
         messages.success(request, f'Оповещение отправлено: {sent} получателей!')
         return redirect('announcement_list')
     return render(request, 'announcement_form.html')
+
+
+
+
+
+
+def news_list(request):
+    news_items = News.objects.select_related('author').order_by('-created_at')
+    return render(request, 'news_list.html', {'news_items': news_items})
+
+
+def news_detail(request, id):
+    item = get_object_or_404(News, id=id)
+    return render(request, 'news_detail.html', {
+        'item': item,
+        'is_staff_member': administration(request.user),
+    })
+
+
+
+
+
+
+@login_required
+def news_create(request):
+    redirect_blocked = blocked(request)
+    if redirect_blocked:
+        return redirect_blocked
+    if request.method == 'POST':
+        title = request.POST.get('title', '').strip()
+        text = request.POST.get('text', '').strip()
+        photo = request.FILES.get('photo')
+        if not title or not text:
+            messages.error(request, 'Заполните заголовок и текст!')
+            return render(request, 'news_form.html')
+        if photo and photo.size > 10 * 1024 * 1024:
+            messages.error(request, 'Нельзя загрузить фото больше 10 МБ!')
+            return render(request, 'news_form.html')
+        item = News.objects.create(title=title, text=text, author=request.user, photo=photo)
+        messages.success(request, 'Новость опубликована!')
+        return redirect('news_detail', id=item.id)
+    return render(request, 'news_form.html')
+
+
+
+
+
+
+@login_required
+def news_delete(request, id):
+    item = get_object_or_404(News, id=id)
+    if item.author != request.user and not administration(request.user):
+        messages.error(request, 'У вас нет прав на удаление!')
+        return redirect('news_detail', id=id)
+    if request.method == 'POST':
+        item.delete()
+        messages.success(request, 'Новость удалена!')
+    return redirect('news_list')
+
+
+
+
+
+
+@login_required
+def announcement_list(request):
+    if not administration(request.user):
+        messages.error(request, 'У вас нет доступа!')
+        return redirect('home')
+    announcements = Announcement.objects.select_related('author').order_by('-created_at')
+    return render(request, 'announcement_list.html', {'announcements': announcements})

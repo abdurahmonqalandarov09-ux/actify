@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Новое оповещение{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'announcement_list' %}"><svg class="ic"><use href="#i-back"/></svg>Все оповещения</a>
+
+<form class="sheet sheet-wide glass rise" method="post" onsubmit="return confirm('Отправить письмо всем пользователям? Отменить это будет нельзя.')">
+  {% csrf_token %}
+  <span class="sheet-icon"><svg class="ic"><use href="#i-mail"/></svg></span>
+  <h1>Оповещение по почте</h1>
+  <p class="lead">Письмо получат все жители с подтверждённой почтой, кроме заблокированных.</p>
+
+  <div class="note" style="margin-top: 20px">
+    <b>Для чего это</b>
+    Только для важного: отключение света или воды, ремонт дороги, срочные объявления. Для обычных новостей есть раздел «Новости».
+  </div>
+
+  <label for="title">Тема письма</label>
+  <input class="field" id="title" type="text" name="title" maxlength="150" placeholder="Например: Завтра отключат свет" required>
+
+  <label for="text">Текст письма</label>
+  <textarea class="field" id="text" name="text" rows="7" placeholder="Что случится, где и когда. Укажите улицы и время." required></textarea>
+
+  <div class="actions" style="margin-top: 26px">
+    <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-send"/></svg>Отправить всем</button>
+    <a class="btn btn-glass" href="{% url 'announcement_list' %}">Отмена</a>
+  </div>
+</form>
+{% endblock %}
